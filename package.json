@@ -1,0 +1,21 @@
+{
+  "name": "photos",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "npx --yes serve dist -l 4173"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Akerbalnerd/Photos.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Akerbalnerd/Photos/issues"
+  },
+  "homepage": "https://github.com/Akerbalnerd/Photos#readme",
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  },
+  "private": true
+}
