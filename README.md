@@ -10,20 +10,22 @@ Each subfolder of `photos/` is an album:
 
 ```
 photos/
-  01-mountains/
+  01-thanksgiving-break-2026/
     album.json        (optional)
-    1-winter-camp.jpg
-    2-ridgeline.jpg
-  02-water/
+    R0000044.jpeg
+    R0000055.jpeg
+  02-october-2026/
     ...
 ```
 
 1. Drop images (`.jpg`, `.png`, `.webp`, `.avif`, `.tif`, `.heic`) into an album folder (create a new folder for a new album).
 2. Commit and push to `main`. GitHub Actions builds and deploys automatically.
 
-Albums and photos are ordered by name (numeric-aware), so prefix names like `01-…`, `02-…`. The numeric prefix is dropped for the album's URL and default title: `photos/02-water/` becomes `/water/`, titled "Water". Each album URL is shareable, and the cabinet itself can be linked to an open folder with `#water`, or to a specific print with `#water/2`. Folder prints use the build's smallest resized images (640–1280 px), loaded only for nearby folders and released when a folder closes.
+Albums and photos are ordered by name (numeric-aware), so prefix names like `01-…`, `02-…`. The numeric prefix is dropped for the album's URL and default title: `photos/02-october-2026/` becomes `/october-2026/`, titled "October 2026". Each album URL is shareable, and the cabinet itself can be linked to an open folder with `#october-2026`, or to a specific print with `#october-2026/2`. Folder prints use the build's smallest resized images (640–1280 px), loaded only for nearby folders and released when a folder closes.
 
 During the build each photo is resized to several widths and encoded as AVIF and WebP (plus a JPEG fallback). EXIF orientation is applied and **all metadata, including GPS location, is stripped**.
+
+The original files in `photos/` are committed to this public repository too, so strip their metadata before committing (for example `exiftool -all= -overwrite_original photos/<album>/*`). The current albums were committed with EXIF/XMP removed.
 
 ### Album options (optional)
 
@@ -57,8 +59,6 @@ Add `album.json` to an album folder. Every field is optional:
 - Per-photo `position`: the CSS `object-position` focal point used when cropping.
 
 Site-wide settings live in `site.config.json` (`title`, `description`, default `fit`, `defaultView`, `cname`).
-
-The sample photos are placeholders from Unsplash (Unsplash License). Replace the sample albums with your own.
 
 ### Cabinet
 
