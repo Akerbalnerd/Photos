@@ -2,7 +2,7 @@
 
 A minimal, full-screen photography site. Each photo fills the viewport; scroll (or use the arrow keys) to move between them.
 
-Live: https://akerbalnerd.github.io/Photos/
+Live: https://photo.windlabs.tech/ (also reachable via https://akerbalnerd.github.io/Photos/, which redirects)
 
 ## Adding photos
 
@@ -29,7 +29,7 @@ Edit `photos/captions.json`, keyed by filename:
 - `fit` – `cover` (default, fills the screen, may crop) or `contain` (whole photo visible).
 - `position` – CSS `object-position` focal point used when cropping.
 
-Site-wide settings live in `site.config.json` (`title`, `description`, default `fit`).
+Site-wide settings live in `site.config.json` (`title`, `description`, default `fit`, `cname`).
 
 Placeholder photos (`photos/picsum-*.jpg`) are from Unsplash via picsum.photos (Unsplash License) — delete them and their entries in `captions.json` once you add your own.
 
@@ -43,11 +43,11 @@ npm run preview   # serves dist/ at http://localhost:4173
 
 Processed images are cached in `.cache/`, so rebuilds only encode new or changed photos.
 
-## Custom domain (e.g. `photo.example.com`)
+## Custom domain
 
-All URLs in the generated site are relative, so the same build works at `/Photos/` and at a domain root — no base-path change needed.
+The site is served at `photo.windlabs.tech`. All URLs in the generated site are relative, so the same build works at `/Photos/` and at a domain root — no base-path change needed.
 
-1. Add a DNS `CNAME` record: `photo` → `akerbalnerd.github.io`.
-2. Repo **Settings → Pages → Custom domain**: enter `photo.example.com`, save, then tick **Enforce HTTPS** once the certificate is issued. (Or: `gh api -X PUT repos/Akerbalnerd/Photos/pages -f cname=photo.example.com`.)
+1. DNS: `CNAME` record `photo` → `akerbalnerd.github.io`.
+2. Repo **Settings → Pages → Custom domain** is set to `photo.windlabs.tech` (via `gh api -X PUT repos/Akerbalnerd/Photos/pages -f cname=photo.windlabs.tech`). Tick **Enforce HTTPS** once the certificate is issued (`gh api -X PUT repos/Akerbalnerd/Photos/pages -F https_enforced=true`).
 
-Because the site is deployed with GitHub Actions, the domain is configured in Settings rather than through a `CNAME` file.
+With Actions-based deploys the Settings value is what counts; the `cname` in `site.config.json` just writes a matching `CNAME` file into `dist/` for reference. To change domains, update both.

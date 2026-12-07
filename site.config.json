@@ -1,5 +1,6 @@
 {
   "title": "Photos",
   "description": "Photographs.",
-  "fit": "cover"
+  "fit": "cover",
+  "cname": "photo.windlabs.tech"
 }

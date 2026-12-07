@@ -131,4 +131,5 @@ await writeFile(path.join(distDir, 'index.html'), html);
 await cp(path.join(root, 'src', 'style.css'), path.join(distDir, 'style.css'));
 await cp(path.join(root, 'src', 'main.js'), path.join(distDir, 'main.js'));
 await writeFile(path.join(distDir, '.nojekyll'), '');
+if (site.cname) await writeFile(path.join(distDir, 'CNAME'), `${site.cname}\n`);
 console.log(`built ${photos.length} photos -> dist/`);
