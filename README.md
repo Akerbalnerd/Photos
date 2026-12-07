@@ -56,13 +56,19 @@ Add `album.json` to an album folder. Every field is optional:
 - Per-photo `fit`: `cover` (default; fills the screen and may crop) or `contain` (the whole photo is visible).
 - Per-photo `position`: the CSS `object-position` focal point used when cropping.
 
-Site-wide settings live in `site.config.json` (`title`, `description`, default `fit`, `cname`).
+Site-wide settings live in `site.config.json` (`title`, `description`, default `fit`, `defaultView`, `cname`).
 
 The sample photos are placeholders from Unsplash (Unsplash License). Replace the sample albums with your own.
 
 ### Cabinet
 
-The cabinet is built with three.js r170 (vendored in `src/cabinet/vendor/`, MIT), so there is no CDN dependency. Visitors can switch to a flat 2D grid with the **2D** button (or link `?view=list`). The grid is also used automatically when WebGL is unavailable or JavaScript is off. Motion is minimised when the OS has "reduce motion" enabled (or with `?reduced`).
+The cabinet is built with three.js r170 (vendored in `src/cabinet/vendor/`, MIT), so there is no CDN dependency. Visitors can switch between the 3D cabinet and a flat 2D grid with the **2D**/**3D** button.
+
+Which view is shown:
+
+1. A URL override wins: `?view=2d` (or `?view=list`) or `?view=3d`. It isn't remembered.
+2. Otherwise, the visitor's last choice from the toggle. It's stored in a first-party cookie, `photos_view`, for this host only, so it's not shared with other subdomains. The cookie lasts about 400 days, uses `SameSite=Lax`, and is `Secure` on HTTPS. Album pages and the return to the cabinet use the same choice.
+3. Otherwise, `defaultView` in `site.config.json`, either `"3d"` (the default) or `"2d"`. The grid is also used automatically when WebGL is unavailable or JavaScript is off. Motion is minimised when the OS has "reduce motion" enabled (or with `?reduced`).
 
 ## Local development
 

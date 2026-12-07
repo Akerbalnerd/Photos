@@ -126,8 +126,9 @@ body.is-open .hud > * { pointer-events: none; }
 .folder2d:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .folder2d h3 { margin: 6px 0 8px; font-family: var(--serif); font-size: 21px; }
 .folder2d p { margin: 0; font-size: 13px; opacity: .9; }
-body.list-mode .stage { display: none; }
-body.list-mode .hud { display: none; }
+body.list-mode .stage, [data-view="2d"] .stage { display: none; }
+[data-view="2d"] .list { display: block; }
+body.list-mode .hud, [data-view="2d"] .hud { display: none; }
 
 .noscript { position: fixed; inset: 0; display: grid; place-items: center; }
 

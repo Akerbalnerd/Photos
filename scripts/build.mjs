@@ -37,7 +37,9 @@ const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f
 const titleCase = (s) => s.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim()
   .replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 
-const site = { title: 'Photos', description: '', fit: 'cover', ...(await readJson(path.join(root, 'site.config.json'), {})) };
+const site = { title: 'Photos', description: '', fit: 'cover', defaultView: '3d', ...(await readJson(path.join(root, 'site.config.json'), {})) };
+site.defaultView = String(site.defaultView).toLowerCase();
+if (site.defaultView !== '2d' && site.defaultView !== '3d') throw new Error(`site.config.json: defaultView must be "3d" or "2d"`);
 
 await rm(distDir, { recursive: true, force: true });
 await mkdir(path.join(distDir, 'img'), { recursive: true });
@@ -221,6 +223,7 @@ await writeFile(path.join(distDir, 'index.html'), fill(cabinetTpl, {
   title: escapeHtml(site.title),
   description: escapeHtml(site.description),
   albumCount: plural(albums.length, 'album'),
+  defaultView: site.defaultView,
   list: listItems,
   data: JSON.stringify({ title: site.title, albums: cabinetData }).replace(/</g, '\\u003c'),
 }));

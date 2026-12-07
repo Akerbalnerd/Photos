@@ -16,6 +16,15 @@
       }
     }
   </script>
+  <script>
+    // View choice: ?view= override > visitor cookie > site default. Runs before paint to avoid a 3D flash.
+    (function () {
+      var q = new URLSearchParams(location.search).get('view');
+      var c = document.cookie.match(/(?:^|; )photos_view=(2d|3d)(?:;|$)/);
+      var v = q === 'list' || q === '2d' ? '2d' : q === '3d' ? '3d' : c ? c[1] : '{{defaultView}}';
+      document.documentElement.dataset.view = v;
+    })();
+  </script>
   <noscript><style>.list { display: block !important; } .stage, .hud, .top-actions { display: none !important; }</style></noscript>
 </head>
 <body>

@@ -24,7 +24,7 @@ let openStage = 0;           // 0 = in drawer, 1 = lifting, 2 = presented
 let closingIndex = -1;       // folder returning to the drawer
 let closingUntil = 0;
 let introStart = -1;
-let listMode = params.get('view') === 'list';
+let listMode = document.documentElement.dataset.view === '2d';
 
 function clampIndex(i) { return Math.max(0, Math.min(N - 1, i)); }
 
@@ -80,6 +80,8 @@ addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
   cancelNavigation();
   if (openIndex >= 0) closeFolder(true);
+  const saved = document.cookie.match(/(?:^|; )photos_view=(2d|3d)(?:;|$)/);
+  if (renderer && saved && !params.has('view') && (saved[1] === '2d') !== listMode) setListMode(saved[1] === '2d');
   const h = fromHash();
   if (h >= 0 && h !== active) go(h);
 });
@@ -95,9 +97,18 @@ function setListMode(on) {
   $('view-toggle').setAttribute('aria-pressed', String(on));
   $('view-toggle').setAttribute('aria-label', on ? 'Switch to 3D cabinet view' : 'Switch to 2D list view');
   if (openIndex >= 0) closeFolder(true);
+  document.documentElement.dataset.view = on ? '2d' : '3d';
   if (!on) requestRender();
 }
-$('view-toggle').addEventListener('click', () => setListMode(!listMode));
+// Remember the visitor's choice for this host only (no Domain attribute), scoped to the site root.
+function saveView(v) {
+  const root = new URL('./', location.href).pathname;
+  document.cookie = `photos_view=${v}; Path=${root}; Max-Age=${60 * 60 * 24 * 400}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+}
+$('view-toggle').addEventListener('click', () => {
+  setListMode(!listMode);
+  saveView(listMode ? '2d' : '3d');
+});
 
 function updateMotionBadge() { $('motion-badge').hidden = !reducedMotion; }
 motionQuery.addEventListener?.('change', (e) => { reducedMotion = e.matches || params.has('reduced'); updateMotionBadge(); });

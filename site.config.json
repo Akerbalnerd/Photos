@@ -2,5 +2,6 @@
   "title": "Photos",
   "description": "Photographs.",
   "fit": "cover",
-  "cname": "photo.windlabs.tech"
+  "cname": "photo.windlabs.tech",
+  "defaultView": "3d"
 }
