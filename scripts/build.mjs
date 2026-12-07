@@ -209,6 +209,8 @@ const cabinetData = albums.map((a, i) => ({
   color: a.color,
   cover: `img/${a.cover.base}-${nearestWidth(a.cover, 960)}.webp`,
   coverPos: a.cover.position ?? 'center',
+  // Prints shown in the 3D folder: base name, aspect ratio and the texture-sized widths available.
+  photos: a.photos.map((p) => ({ b: p.base, a: +(p.width / p.height).toFixed(4), w: p.widths.filter((w) => w <= 1280) })),
 }));
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const listItems = albums.map((a, i) => {

@@ -1,6 +1,6 @@
 # Photos
 
-A minimal photography site. The landing page is a 3D filing cabinet where each folder is an album. Opening a folder shows that album full-screen: each photo fills the viewport; scroll (or use the arrow keys) to move between them. The × in the top-left corner (or Esc / browser Back) returns to the cabinet.
+A minimal photography site. The landing page is a 3D filing cabinet where each folder is an album, with its first few photos peeking out as prints. Opening a folder lays its prints out inside it; flip through them with scroll, the arrow keys, a swipe/drag or the ‹ › buttons. Click the print (or **Full screen**, or press Enter) to see that photo full-screen, where each photo fills the viewport and you scroll between them. The × in the top-left corner (or Esc / browser Back) returns to the cabinet. In 2D mode, an album opens straight into the full-screen view.
 
 Live: https://photo.windlabs.tech/ (also reachable via https://akerbalnerd.github.io/Photos/, which redirects)
 
@@ -21,7 +21,7 @@ photos/
 1. Drop images (`.jpg`, `.png`, `.webp`, `.avif`, `.tif`, `.heic`) into an album folder (create a new folder for a new album).
 2. Commit and push to `main`. GitHub Actions builds and deploys automatically.
 
-Albums and photos are ordered by name (numeric-aware), so prefix names like `01-…`, `02-…`. The numeric prefix is dropped for the album's URL and default title: `photos/02-water/` becomes `/water/`, titled "Water". Each album URL is shareable, and the cabinet itself can be linked to an album with `#water`.
+Albums and photos are ordered by name (numeric-aware), so prefix names like `01-…`, `02-…`. The numeric prefix is dropped for the album's URL and default title: `photos/02-water/` becomes `/water/`, titled "Water". Each album URL is shareable, and the cabinet itself can be linked to an open folder with `#water`, or to a specific print with `#water/2`. Folder prints use the build's smallest resized images (640–1280 px), loaded only for nearby folders and released when a folder closes.
 
 During the build each photo is resized to several widths and encoded as AVIF and WebP (plus a JPEG fallback). EXIF orientation is applied and **all metadata, including GPS location, is stripped**.
 

@@ -16,7 +16,9 @@ const stage = $('stage');
 const live = $('live');
 
 const N = ALBUMS.length;
-const fromHash = () => ALBUMS.findIndex((a) => a.slug === decodeURIComponent(location.hash.slice(1)));
+const hashParts = () => decodeURIComponent(location.hash.slice(1)).split('/');
+const fromHash = () => ALBUMS.findIndex((a) => a.slug === hashParts()[0]);
+const photoFromHash = () => parseInt(hashParts()[1], 10) - 1;
 let active = clampIndex(fromHash() >= 0 ? fromHash() : parseInt(params.get('i') ?? '0', 10) || 0);
 let hovered = -1;
 let openIndex = -1;          // folder currently pulled out
@@ -58,32 +60,31 @@ function updateHud() {
   live.textContent = `Album ${active + 1} of ${N}: ${p.title}`;
 }
 
-/* Opening an album: the folder is pulled out of the drawer, then we navigate to the album page. */
+/* Full screen: fade out, then go to the album page at the current photo. */
 let navTimer = 0;
-function albumUrl(i) { return `${ALBUMS[i].slug}/`; }
-function navigateTo(i, delay) {
+const photoHref = (i, k) => `${ALBUMS[i].slug}/#p${k + 1}`;
+function openFullscreen(i = openIndex, k = photoIndex) {
+  if (i < 0) return;
   clearTimeout(navTimer);
-  const fade = $('fade');
-  fade.style.setProperty('--c', ALBUMS[i].color);
-  if (delay <= 0) { location.href = albumUrl(i); return; }
-  navTimer = setTimeout(() => {
-    document.body.classList.add('leaving');
-    navTimer = setTimeout(() => { location.href = albumUrl(i); }, 260);
-  }, delay);
+  // Back (or a reload) returns to this folder, open at the same photo.
+  history.replaceState(null, '', `#${ALBUMS[i].slug}/${k + 1}`);
+  const href = photoHref(i, k);
+  if (reducedMotion) { location.href = href; return; }
+  document.body.classList.add('leaving');
+  navTimer = setTimeout(() => { location.href = href; }, 260);
 }
 function cancelNavigation() {
   clearTimeout(navTimer);
-  document.body.classList.remove('leaving', 'is-open');
+  document.body.classList.remove('leaving');
 }
 // Coming back via the browser's Back button restores this page from the bfcache mid-animation.
 addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
   cancelNavigation();
-  if (openIndex >= 0) closeFolder(true);
   const saved = document.cookie.match(/(?:^|; )photos_view=(2d|3d)(?:;|$)/);
   if (renderer && saved && !params.has('view') && (saved[1] === '2d') !== listMode) setListMode(saved[1] === '2d');
   const h = fromHash();
-  if (h >= 0 && h !== active) go(h);
+  if (openIndex < 0 && h >= 0 && h !== active) go(h);
 });
 
 $('prev').addEventListener('click', () => go(active - 1));
@@ -219,7 +220,7 @@ function shade(hex, amt) {
 /* ------------------------------------------------------------------ */
 /* Folder geometry                                                     */
 /* ------------------------------------------------------------------ */
-const W = 3.0, H = 2.0, TAB_W = 0.92, TAB_H = 0.24, COVER_H = 1.74, THICK = 0.012;
+const W = 3.0, H = 2.0, TAB_W = 0.92, TAB_H = 0.24, COVER_H = 1.5, THICK = 0.012;
 const TAB_SLOPE = 0.07;
 const TAB_XS = [-1, 0, 1].map((k) => k * (W / 2 - TAB_W / 2 - TAB_SLOPE - 0.06));
 
@@ -334,38 +335,6 @@ function coverTexture(p, i) {
   });
 }
 
-// The sheet inside each folder is a print of the album's cover photo. It starts as blank
-// paper and the photo is drawn in once it has loaded.
-function paperTexture(p, i, pw, ph) {
-  const w = 1024, h = Math.round((w * ph) / pw);
-  const m = 34;
-  const tex = canvasTex(w, h, (ctx) => {
-    ctx.fillStyle = '#f7f3ea';
-    ctx.fillRect(0, 0, w, h);
-    paperGrain(ctx, w, h, 300 + i, 0.035);
-    ctx.fillStyle = shade(p.color, 0.25);
-    ctx.fillRect(m, m, w - m * 2, h - m * 2);
-  });
-  const img = new Image();
-  img.decoding = 'async';
-  img.onload = () => {
-    const ctx = tex.image.getContext('2d');
-    const bw = w - m * 2, bh = h - m * 2;
-    const s = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
-    const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-    const pos = (v) => ({ left: 0, top: 0, center: 50, right: 100, bottom: 100 })[v] ?? (parseFloat(v) || 50);
-    const [px, py = 'center'] = (p.coverPos || 'center').split(/\s+/);
-    ctx.save();
-    ctx.beginPath(); ctx.rect(m, m, bw, bh); ctx.clip();
-    ctx.drawImage(img, m + (bw - dw) * (pos(px) / 100), m + (bh - dh) * (pos(py) / 100), dw, dh);
-    ctx.restore();
-    tex.needsUpdate = true;
-    requestRender();
-  };
-  img.src = p.cover;
-  return tex;
-}
-
 /* ------------------------------------------------------------------ */
 /* Cabinet + drawer                                                    */
 /* ------------------------------------------------------------------ */
@@ -466,18 +435,10 @@ const folders = ALBUMS.map((p, i) => {
   back.castShadow = back.receiveShadow = true;
   group.add(back);
 
-  const pw = W - 0.24, ph = H - 0.14;
-  const paper = new THREE.Mesh(
-    new THREE.PlaneGeometry(pw, ph),
-    new THREE.MeshStandardMaterial({ map: paperTexture(p, i, pw, ph), roughness: 0.9 }),
-  );
-  paper.position.set(0.02, ph / 2 + 0.06, THICK + 0.01);
-  paper.receiveShadow = true;
-  group.add(paper);
-  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.1, ph - 0.12), new THREE.MeshStandardMaterial({ color: 0xece6d9, roughness: 0.95 }));
-  sheet.position.set(-0.04, (ph - 0.12) / 2 + 0.05, THICK + 0.005);
-  sheet.rotation.z = 0.012;
-  group.add(sheet);
+  // Prints: a few peek out of the folder in the drawer; the full set is built when it opens.
+  const peek = new THREE.Group();
+  const prints = new THREE.Group();
+  group.add(peek, prints);
 
   const coverPivot = new THREE.Group();
   coverPivot.position.z = THICK + 0.03;
@@ -501,7 +462,9 @@ const folders = ALBUMS.map((p, i) => {
   drawer.add(group);
 
   return {
-    i, group, coverPivot,
+    i, group, coverPivot, peek, prints,
+    peekLoaded: false,
+    open: [],
     yaw: (jitter() - 0.5) * 0.03,
     xOff: (jitter() - 0.5) * 0.06,
     cover: 0,
@@ -510,6 +473,123 @@ const folders = ALBUMS.map((p, i) => {
     quat: new THREE.Quaternion(),
   };
 });
+
+/* ------------------------------------------------------------------ */
+/* Prints                                                              */
+/* ------------------------------------------------------------------ */
+const BOX_W = W - 0.36, BOX_H = H - 0.24, BOX_Y = 0.08, BORDER = 0.045;
+const printGeo = new THREE.PlaneGeometry(1, 1);
+const printBackMat = new THREE.MeshStandardMaterial({ color: 0xf1ece1, roughness: 0.92, side: THREE.DoubleSide });
+const texLoader = new THREE.TextureLoader();
+const openTexW = () => (Math.min(innerWidth, innerHeight * 1.5) * Math.min(devicePixelRatio, 2) > 1300 ? 1280 : 960);
+const photoUrl = (ph, want) => `img/${ph.b}-${ph.w.find((w) => w >= want) ?? ph.w.at(-1)}.webp`;
+
+function printSize(aspect, scale = 1) {
+  let w = BOX_W * scale, h = w / aspect;
+  if (h > BOX_H * scale) { h = BOX_H * scale; w = h * aspect; }
+  return [w, h];
+}
+// A print is a paper card with the photo inset by a thin white border.
+function makePrint(f, ph, scale, lit) {
+  const [w, h] = printSize(ph.a, scale);
+  const g = new THREE.Group();
+  const paper = new THREE.Mesh(printGeo, printBackMat);
+  paper.scale.set(w, h, 1);
+  paper.castShadow = lit;
+  paper.receiveShadow = true;
+  const placeholder = shade(ALBUMS[f.i].color, 0.18);
+  const mat = lit
+    ? new THREE.MeshStandardMaterial({ color: placeholder, roughness: 0.5 })
+    : new THREE.MeshBasicMaterial({ color: placeholder, toneMapped: false });
+  const img = new THREE.Mesh(printGeo, mat);
+  img.scale.set(w - BORDER * 2, h - BORDER * 2, 1);
+  img.position.z = 0.0015;
+  g.add(paper, img);
+  g.userData = { w, h, mat, ph, loaded: false };
+  return g;
+}
+function loadPrint(g, url) {
+  if (g.userData.loaded) return;
+  g.userData.loaded = true;
+  texLoader.load(url, (tex) => {
+    if (g.userData.disposed) { tex.dispose(); return; }
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAniso;
+    g.userData.mat.map = tex;
+    g.userData.mat.color.set(0xffffff);
+    g.userData.mat.needsUpdate = true;
+    requestRender();
+  });
+}
+function disposePrint(g) {
+  g.userData.disposed = true;
+  g.userData.mat.map?.dispose();
+  g.userData.mat.dispose();
+}
+
+// Peek prints: the first few photos of each folder, small textures, loaded for folders near the front.
+const PEEK = [{ x: 0.04, top: H - 0.22, r: 0.012 }, { x: -0.3, top: H - 0.12, r: -0.028 }, { x: 0.32, top: H - 0.04, r: 0.022 }];
+function ensurePeeks() {
+  for (const f of folders) {
+    if (f.peekLoaded || Math.abs(f.i - active) > 2) continue;
+    f.peekLoaded = true;
+    ALBUMS[f.i].photos.slice(0, PEEK.length).forEach((ph, k) => {
+      const g = makePrint(f, ph, 0.86, true);
+      const L = PEEK[k];
+      g.position.set(L.x, L.top - g.userData.h / 2, THICK + 0.014 - k * 0.004);
+      g.rotation.z = L.r;
+      g.traverse((o) => { if (o.isMesh) { o.userData.folder = f.i; pickables.push(o); } });
+      f.peek.add(g);
+      loadPrint(g, photoUrl(ph, 640));
+    });
+  }
+}
+
+// Open folder: every photo is a print stacked in the folder; flipping lifts the top print
+// over the folder's back edge and files it behind, revealing the next one.
+let photoIndex = 0;
+const LIFT = BOX_H + 0.32;
+function buildOpenPrints(f) {
+  const r = rng(7000 + f.i);
+  const want = openTexW();
+  f.open = ALBUMS[f.i].photos.map((ph, k) => {
+    const g = makePrint(f, ph, 1, false);
+    g.userData.k = k;
+    g.userData.t = k < photoIndex ? 1 : 0;
+    g.userData.jx = (r() - 0.5) * 0.06;
+    g.userData.jr = (r() - 0.5) * 0.03;
+    g.userData.url = photoUrl(ph, want);
+    g.children[1].userData.print = k;
+    f.prints.add(g);
+    return g;
+  });
+}
+function disposeOpenPrints(f) {
+  for (const g of f.open) { disposePrint(g); f.prints.remove(g); }
+  f.open = [];
+}
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function updateOpenPrints(f, dt) {
+  let moving = false;
+  const step = reducedMotion ? 1 : dt * 2.6;
+  for (const g of f.open) {
+    const u = g.userData, k = u.k;
+    const target = k < photoIndex ? 1 : 0;
+    if (u.t !== target) { u.t = target > u.t ? Math.min(target, u.t + step) : Math.max(target, u.t - step); moving = true; }
+    const e = smooth(0, 1, u.t);
+    const front = Math.min(6, Math.max(0, k - photoIndex));
+    const back = Math.min(6, Math.max(0, photoIndex - 1 - k));
+    const zF = THICK + 0.012 + (6 - front) * 0.003;
+    const zB = -0.012 - (6 - back) * 0.003;
+    const arc = Math.sin(Math.PI * e);
+    g.position.set(u.jx * (1 - arc), BOX_Y + BOX_H / 2 + arc * LIFT, zF + (zB - zF) * smooth(0.42, 0.58, e));
+    g.rotation.set(-arc * 0.45, 0, u.jr * (1 - arc) * (k === photoIndex ? 0.3 : 1));
+    const inFlight = u.t > 0 && u.t < 1;
+    g.visible = inFlight || (k >= photoIndex ? front < 5 : back < 1);
+    if (g.visible || Math.abs(k - photoIndex) <= 2) loadPrint(g, u.url);
+  }
+  return moving;
+}
 
 /* ------------------------------------------------------------------ */
 /* Layout                                                              */
@@ -538,23 +618,19 @@ function drawerPose(f, out) {
 }
 
 function presentPose(f, out) {
-  // Bring the folder close to the camera at reduced scale so it always sits in front of the drawer.
-  const aspect = camera.aspect;
-  const narrow = aspect < 0.9;
+  // Bring the folder close to the camera, centred and low in the frame so prints can be flipped over its top edge.
   const dist = 2.4;
   const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * dist;
-  const halfW = halfH * aspect;
-  const s = narrow ? Math.min((halfW * 2 * 0.86) / W, (halfH * 0.9) / (H + TAB_H)) : (halfH * 2 * 0.56) / (H + TAB_H);
-  const local = narrow
-    ? new THREE.Vector3(0, halfH * 0.5, -dist)
-    : new THREE.Vector3(-Math.min(halfW * 0.28, halfW - (W * s) * 0.62), halfH * 0.1, -dist);
-  tmpQ.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromEuler(tmpE.set(-0.04, narrow ? 0 : 0.18, 0)));
+  const halfW = halfH * camera.aspect;
+  const s = Math.min((halfH * 2 * 0.6) / (H + TAB_H), (halfW * 2 * 0.92) / W);
+  const local = new THREE.Vector3(0, -halfH * (halfW < halfH ? 0.55 : 0.8) + (H / 2) * s, -dist);
+  tmpQ.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromEuler(tmpE.set(-0.05, 0, 0)));
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(tmpQ);
   const world = local.applyMatrix4(camera.matrixWorld).addScaledVector(up, (-H / 2) * s);
   out.pos.copy(drawer.worldToLocal(world));
   out.quat.copy(tmpQ);
   out.scale = s;
-  out.cover = narrow ? 1.5 : 1.8;
+  out.cover = 1.75;
   return out;
 }
 
@@ -591,39 +667,75 @@ function go(i) {
   // Remember the selected album so Back from an album (or a reload) lands on the same folder.
   history.replaceState(null, '', `#${ALBUMS[i].slug}`);
   if (listMode) return;
+  ensurePeeks();
   requestRender();
 }
-function openFolder(i) {
-  if (openIndex >= 0) return;
-  if (i !== active) { active = i; updateHud(); }
-  history.replaceState(null, '', `#${ALBUMS[i].slug}`);
+function openFolder(i, k = 0) {
+  if (openIndex >= 0 || listMode) return;
+  if (i !== active) { active = i; updateHud(); ensurePeeks(); }
   openIndex = i;
   openStage = 1;
   hovered = -1;
+  photoIndex = Math.max(0, Math.min(ALBUMS[i].count - 1, k || 0));
+  buildOpenPrints(folders[i]);
   setTimeout(() => { if (openIndex === i) { openStage = 2; requestRender(); } }, reducedMotion ? 0 : 260);
   document.body.classList.add('is-open');
-  navigateTo(i, reducedMotion ? 0 : 700);
+  $('viewer').hidden = false;
+  $('viewer-title').textContent = ALBUMS[i].title;
+  updateViewer();
   requestRender();
 }
 function closeFolder(instant = false) {
   if (openIndex < 0) return;
+  const f = folders[openIndex];
   closingIndex = openIndex;
   closingUntil = performance.now() + (reducedMotion || instant ? 0 : 380);
   openIndex = -1;
   openStage = 0;
+  disposeOpenPrints(f);
   cancelNavigation();
+  document.body.classList.remove('is-open');
+  $('viewer').hidden = true;
+  history.replaceState(null, '', `#${ALBUMS[active].slug}`);
+  live.textContent = `Closed ${ALBUMS[active].title}`;
   requestRender();
 }
+function flip(k) {
+  if (openIndex < 0) return;
+  k = Math.max(0, Math.min(ALBUMS[openIndex].count - 1, k));
+  if (k === photoIndex) return;
+  photoIndex = k;
+  updateViewer();
+  requestRender();
+}
+function updateViewer() {
+  if (openIndex < 0) return;
+  const n = ALBUMS[openIndex].count;
+  $('v-count').textContent = `${photoIndex + 1} / ${n}`;
+  $('v-prev').disabled = photoIndex === 0;
+  $('v-next').disabled = photoIndex === n - 1;
+  $('v-full').href = photoHref(openIndex, photoIndex);
+  history.replaceState(null, '', `#${ALBUMS[openIndex].slug}/${photoIndex + 1}`);
+  live.textContent = `${ALBUMS[openIndex].title}, photo ${photoIndex + 1} of ${n}`;
+}
+$('v-prev').addEventListener('click', () => flip(photoIndex - 1));
+$('v-next').addEventListener('click', () => flip(photoIndex + 1));
+$('v-close').addEventListener('click', () => closeFolder());
+$('v-full').addEventListener('click', (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+  e.preventDefault();
+  openFullscreen();
+});
 
 /* Wheel: accumulate deltas so trackpads and mice both feel like discrete flips. */
 let wheelAcc = 0, lastFlip = 0;
 stage.addEventListener('wheel', (e) => {
   e.preventDefault();
-  if (openIndex >= 0) return;
   wheelAcc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
   const now = performance.now();
   if (Math.abs(wheelAcc) > 45 && now - lastFlip > 140) {
-    go(active + Math.sign(wheelAcc));
+    if (openIndex >= 0) flip(photoIndex + Math.sign(wheelAcc));
+    else go(active + Math.sign(wheelAcc));
     wheelAcc = 0;
     lastFlip = now;
   }
@@ -642,6 +754,15 @@ function pick(e) {
   const hit = raycaster.intersectObjects(pickables, false)[0];
   return hit ? hit.object.userData.folder : -1;
 }
+function pickPrint(e) {
+  if (openIndex < 0) return -1;
+  const r = stage.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.intersectObject(folders[openIndex].group, true)[0];
+  if (!hit) return -2; // outside the folder
+  return hit.object.userData.print ?? -1;
+}
 stage.addEventListener('pointerdown', (e) => {
   drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, id: e.pointerId };
   stage.setPointerCapture(e.pointerId);
@@ -656,13 +777,15 @@ stage.addEventListener('pointermove', (e) => {
     if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) drag.moved = true;
     // drag down / swipe left = next folder
     const delta = (e.clientY - drag.y) + (drag.x - e.clientX);
-    if (openIndex < 0 && Math.abs(delta) > 48) {
-      go(active + Math.sign(delta));
+    if (Math.abs(delta) > 48) {
+      if (openIndex >= 0) flip(photoIndex + Math.sign(delta));
+      else go(active + Math.sign(delta));
       drag.x = e.clientX; drag.y = e.clientY;
     }
     return;
   }
-  if (e.pointerType !== 'mouse' || openIndex >= 0) return;
+  if (e.pointerType !== 'mouse') return;
+  if (openIndex >= 0) { stage.classList.toggle('pointer', openStage === 2 && pickPrint(e) === photoIndex); return; }
   const h = pick(e);
   if (h !== hovered) { hovered = h; stage.classList.toggle('pointer', h >= 0); requestRender(); }
 });
@@ -670,7 +793,12 @@ stage.addEventListener('pointerup', (e) => {
   const wasDrag = drag?.moved;
   drag = null;
   if (wasDrag) return;
-  if (openIndex >= 0) { closeFolder(); return; }
+  if (openIndex >= 0) {
+    const k = pickPrint(e);
+    if (k === photoIndex && openStage === 2) openFullscreen();
+    else if (k === -2) closeFolder();
+    return;
+  }
   const h = pick(e);
   if (h < 0) return;
   if (h === active) openFolder(h);
@@ -681,7 +809,17 @@ stage.addEventListener('pointerleave', () => { if (hovered >= 0) { hovered = -1;
 
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && openIndex >= 0) { closeFolder(); return; }
-  if (listMode) return;
+  if (listMode || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (openIndex >= 0) {
+    if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) flip(photoIndex + 1);
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) flip(photoIndex - 1);
+    else if (e.key === 'Home') flip(0);
+    else if (e.key === 'End') flip(ALBUMS[openIndex].count - 1);
+    else if (e.key === 'Enter' && !e.target.closest?.('a,button')) openFullscreen();
+    else return;
+    e.preventDefault();
+    return;
+  }
   if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) { e.preventDefault(); go(active + 1); }
   else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(active - 1); }
   else if (e.key === 'Home') go(0);
@@ -749,9 +887,13 @@ function tick(now) {
     f.group.position.copy(f.pos);
     f.group.quaternion.copy(f.quat);
     f.coverPivot.rotation.x = f.cover;
+    const presenting = f.i === openIndex && openStage === 2;
+    f.peek.visible = !presenting;
+    f.prints.visible = presenting;
+    if (presenting && updateOpenPrints(f, dt)) moving = true;
     f.group.renderOrder = isHero ? 10 : 0;
   }
-  const scrimTarget = openIndex >= 0 && openStage === 2 ? 0.55 : 0;
+  const scrimTarget = openIndex >= 0 && openStage === 2 ? 0.72 : 0;
   scrimMat.opacity += (scrimTarget - scrimMat.opacity) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 6));
   scrim.visible = scrimMat.opacity > 0.003;
   const camMoving = camDelta > 1e-7 || Math.abs(scrimTarget - scrimMat.opacity) > 0.003;
@@ -769,5 +911,9 @@ function tick(now) {
 updateHud();
 resize();
 if (listMode) setListMode(true);
-if (params.get('open') !== null) setTimeout(() => openFolder(active), reducedMotion ? 0 : 1500);
+ensurePeeks();
+// "#slug/3" (e.g. coming back from full screen after a reload) reopens the folder at that photo.
+const startPhoto = photoFromHash();
+if (fromHash() >= 0 && startPhoto >= 0) setTimeout(() => openFolder(active, startPhoto), reducedMotion ? 0 : 900);
+else if (params.get('open') !== null) setTimeout(() => openFolder(active), reducedMotion ? 0 : 1500);
 window.__cabinet = { go, openFolder, closeFolder, get active() { return active; } };

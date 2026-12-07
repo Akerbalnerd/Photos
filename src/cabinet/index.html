@@ -65,6 +65,20 @@
       <p class="hint" id="hint">Scroll or ← → to flip · Click to open</p>
     </div>
 
+    <div class="viewer" id="viewer" hidden>
+      <button class="viewer-close" id="v-close" type="button" aria-label="Close album">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span id="viewer-title"></span>
+      </button>
+      <nav class="viewer-bar" aria-label="Photos">
+        <button class="btn round" id="v-prev" type="button" aria-label="Previous photo">‹</button>
+        <span class="viewer-count" id="v-count"></span>
+        <button class="btn round" id="v-next" type="button" aria-label="Next photo">›</button>
+        <a class="btn ghost viewer-full" id="v-full" href="./">Full screen</a>
+      </nav>
+      <p class="hint viewer-hint">Scroll or ← → to flip · Click the photo for full screen</p>
+    </div>
+
     <p class="sr-only" aria-live="polite" id="live"></p>
   </main>
   <div class="fade" id="fade" aria-hidden="true"></div>
