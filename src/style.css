@@ -14,14 +14,36 @@ body {
   letter-spacing: 0.04em;
 }
 
-header {
+header,
+.exit {
   position: fixed;
   top: max(14px, env(safe-area-inset-top));
   left: max(16px, env(safe-area-inset-left));
   z-index: 1;
   opacity: 0.6;
   text-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
-  pointer-events: none;
+}
+header { pointer-events: none; }
+
+.exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  /* Generous hit area without visible chrome. */
+  margin: -10px -12px;
+  padding: 10px 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: opacity 0.2s;
+}
+.exit svg { filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.6)); }
+.exit:hover, .exit:focus-visible { opacity: 1; }
+.exit:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.7); outline-offset: -2px; border-radius: 4px; }
+
+main { animation: fade-in 0.35s ease-out; }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  main { animation: none; }
 }
 
 figure {

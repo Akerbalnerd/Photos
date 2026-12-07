@@ -1,37 +1,68 @@
 # Photos
 
-A minimal, full-screen photography site. Each photo fills the viewport; scroll (or use the arrow keys) to move between them.
+A minimal photography site. The landing page is a 3D filing cabinet where each folder is an album. Opening a folder shows that album full-screen: each photo fills the viewport; scroll (or use the arrow keys) to move between them. The × in the top-left corner (or Esc / browser Back) returns to the cabinet.
 
 Live: https://photo.windlabs.tech/ (also reachable via https://akerbalnerd.github.io/Photos/, which redirects)
 
 ## Adding photos
 
-1. Drop images (`.jpg`, `.png`, `.webp`, `.avif`, `.tif`, `.heic`) into `photos/`.
+Each subfolder of `photos/` is an album:
+
+```
+photos/
+  01-mountains/
+    album.json        (optional)
+    1-winter-camp.jpg
+    2-ridgeline.jpg
+  02-water/
+    ...
+```
+
+1. Drop images (`.jpg`, `.png`, `.webp`, `.avif`, `.tif`, `.heic`) into an album folder (create a new folder for a new album).
 2. Commit and push to `main`. GitHub Actions builds and deploys automatically.
 
-Photos are shown in filename order (numeric-aware), so prefix names like `01-…`, `02-…` to control ordering.
+Albums and photos are ordered by name (numeric-aware), so prefix names like `01-…`, `02-…`. The numeric prefix is dropped for the album's URL and default title: `photos/02-water/` becomes `/water/`, titled "Water". Each album URL is shareable, and the cabinet itself can be linked to an album with `#water`.
 
 During the build each photo is resized to several widths and encoded as AVIF and WebP (plus a JPEG fallback). EXIF orientation is applied and **all metadata, including GPS location, is stripped**.
 
-### Captions and options (optional)
+### Album options (optional)
 
-Edit `photos/captions.json`, keyed by filename:
+Add `album.json` to an album folder. Every field is optional:
 
 ```json
 {
-  "01-harbor.jpg": "Harbor, 2026",
-  "02-portrait.jpg": { "caption": "Portrait", "alt": "Describe the photo", "fit": "contain", "position": "center 30%" }
+  "title": "Mountains",
+  "year": 2026,
+  "description": "Used for the page's meta description",
+  "color": "#5f7d8c",
+  "cover": "2-ridgeline.jpg",
+  "slug": "peaks",
+  "order": 1,
+  "captions": {
+    "1-winter-camp.jpg": "Winter camp",
+    "2-ridgeline.jpg": { "caption": "Ridgeline", "alt": "Describe the photo", "fit": "contain", "position": "center 30%" }
+  }
 }
 ```
 
-- `caption` – small text in the bottom-right corner (omit for none).
-- `alt` – alt text (defaults to the caption).
-- `fit` – `cover` (default, fills the screen, may crop) or `contain` (whole photo visible).
-- `position` – CSS `object-position` focal point used when cropping.
+- `title`: defaults to the folder name without its prefix, title-cased.
+- `year`: shown on the folder label.
+- `color`: folder colour. Defaults to a muted tone derived from the cover photo.
+- `cover`: photo shown on the folder. Defaults to the first photo.
+- `slug`: URL name. Defaults to the folder name without its prefix.
+- `order`: overrides folder-name ordering.
+- Per-photo `caption`: small text in the bottom-right corner (omit for none).
+- Per-photo `alt`: alt text. Defaults to the caption.
+- Per-photo `fit`: `cover` (default; fills the screen and may crop) or `contain` (the whole photo is visible).
+- Per-photo `position`: the CSS `object-position` focal point used when cropping.
 
 Site-wide settings live in `site.config.json` (`title`, `description`, default `fit`, `cname`).
 
-Placeholder photos (`photos/picsum-*.jpg`) are from Unsplash via picsum.photos (Unsplash License) — delete them and their entries in `captions.json` once you add your own.
+The sample photos are placeholders from Unsplash (Unsplash License). Replace the sample albums with your own.
+
+### Cabinet
+
+The cabinet is built with three.js r170 (vendored in `src/cabinet/vendor/`, MIT), so there is no CDN dependency. Visitors can switch to a flat 2D grid with the **2D** button (or link `?view=list`). The grid is also used automatically when WebGL is unavailable or JavaScript is off. Motion is minimised when the OS has "reduce motion" enabled (or with `?reduced`).
 
 ## Local development
 

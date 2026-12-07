@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#121110" />
+  <meta name="description" content="{{description}}" />
+  <title>{{title}}</title>
+  <link rel="stylesheet" href="./cabinet/styles.css" />
+  <link rel="modulepreload" href="./cabinet/vendor/three.module.js" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./cabinet/vendor/three.module.js",
+        "three/addons/": "./cabinet/vendor/addons/"
+      }
+    }
+  </script>
+  <noscript><style>.list { display: block !important; } .stage, .hud, .top-actions { display: none !important; }</style></noscript>
+</head>
+<body>
+  <header class="topbar">
+    <p class="brand">{{title}}</p>
+    <div class="top-actions">
+      <span class="badge" id="motion-badge" hidden>Reduced motion</span>
+      <button class="btn ghost" id="view-toggle" type="button" aria-pressed="false">2D</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="stage" class="stage" tabindex="0" role="region"
+         aria-roledescription="3D filing cabinet"
+         aria-label="Photo albums. Use left and right arrow keys to flip, Enter to open."
+         aria-describedby="hint"></div>
+
+    <section id="list" class="list" hidden aria-label="Albums">
+      <h1 class="sr-only">Albums</h1>
+      <ul class="list-grid" id="list-grid">
+{{list}}
+      </ul>
+    </section>
+
+    <div class="hud" id="hud">
+      <div class="readout" aria-hidden="true">
+        <span class="readout-num" id="readout-num">01</span>
+        <div>
+          <p class="readout-title" id="readout-title"></p>
+          <p class="readout-meta" id="readout-meta"></p>
+        </div>
+      </div>
+      <nav class="pager" aria-label="Albums">
+        <button class="btn round" id="prev" type="button" aria-label="Previous album">‹</button>
+        <div class="dots" id="dots"></div>
+        <button class="btn round" id="next" type="button" aria-label="Next album">›</button>
+      </nav>
+      <p class="hint" id="hint">Scroll or ← → to flip · Click to open</p>
+    </div>
+
+    <p class="sr-only" aria-live="polite" id="live"></p>
+  </main>
+  <div class="fade" id="fade" aria-hidden="true"></div>
+
+  <script type="application/json" id="albums">{{data}}</script>
+  <script type="module" src="./cabinet/main.js"></script>
+</body>
+</html>

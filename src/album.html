@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000">
+<meta name="description" content="{{description}}">
+<title>{{title}}</title>
+<link rel="stylesheet" href="{{prefix}}style.css">
+</head>
+<body data-album="{{slug}}">
+<a class="exit" href="{{prefix}}#{{slug}}" aria-label="Close {{albumTitle}} and return to {{siteTitle}}">
+<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+<span>{{albumTitle}}</span>
+</a>
+<main>
+{{photos}}
+</main>
+<script src="{{prefix}}main.js" defer></script>
+</body>
+</html>

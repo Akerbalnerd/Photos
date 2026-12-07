@@ -1,5 +1,20 @@
 const figures = [...document.querySelectorAll('figure')];
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const exit = document.querySelector('.exit');
+
+// When we arrived from the cabinet, going back restores it (and its scroll/animation
+// state) from the history stack instead of pushing a new entry.
+function leave(e) {
+  const cabinet = new URL(exit.href);
+  cabinet.hash = '';
+  if (document.referrer === cabinet.href && history.length > 1) {
+    e?.preventDefault();
+    history.back();
+  } else if (!e) {
+    location.href = exit.href;
+  }
+}
+exit?.addEventListener('click', leave);
 
 function current() {
   const mid = innerHeight / 2;
@@ -14,6 +29,7 @@ function go(i) {
 
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape') { leave(); return; }
   const next = ['ArrowDown', 'ArrowRight', 'PageDown', 'j'];
   const prev = ['ArrowUp', 'ArrowLeft', 'PageUp', 'k'];
   if (next.includes(e.key) || (e.key === ' ' && !e.shiftKey)) go(current() + 1);
